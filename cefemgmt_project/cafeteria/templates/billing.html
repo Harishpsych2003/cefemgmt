@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Billing - Cafeteria Management{% endblock %}
+{% block page_title %}💳 Billing{% endblock %}
+
+{% block content %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('a[href="/billing/"]');
+    });
+
+    function printBill() {
+        window.print();
+    }
+
+    function exportBill() {
+        const billContent = document.getElementById('billContent').innerHTML;
+        const link = document.createElement('a');
+        link.href = 'data:text/html,' + encodeURIComponent(billContent);
+        link.download = 'bill_{{ order.id }}.html';
+        link.click();
+    }
+</script>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <div></div>
+    <div class="flex" style="gap: 12px;">
+        {% if order %}
+        <button class="btn btn-secondary" onclick="printBill()">🖨️ Print</button>
+        <button class="btn btn-secondary" onclick="exportBill()">📥 Export</button>
+        {% endif %}
+    </div>
+</div>
+
+{% if order %}
+<div class="card">
+    <div id="billContent" style="padding: 40px; background: white; border-radius: 8px;">
+        <div style="text-align: center; margin-bottom: 40px; border-bottom: 2px solid var(--border); padding-bottom: 20px;">
+            <div style="font-size: 32px; font-weight: 700; color: var(--primary);">☕ CAFE</div>
+            <div style="font-size: 12px; color: var(--text-light); margin-top: 4px;">Cafeteria Management System</div>
+        </div>
+
+        <div style="margin-bottom: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                <div style="font-size: 12px; color: var(--text-light); margin-bottom: 4px;">Bill Number</div>
+                <div style="font-size: 18px; font-weight: 600;">{{ order.id }}</div>
+            </div>
+            <div>
+                <div style="font-size: 12px; color: var(--text-light); margin-bottom: 4px;">Status</div>
+                <div style="display: inline-block; padding: 4px 12px; background: var(--primary-light); color: var(--primary); border-radius: 4px; font-weight: 600;">{{ order.status }}</div>
+            </div>
+        </div>
+
+        <table style="width: 100%; margin-bottom: 24px; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--border);">
+                    <th style="text-align: left; padding: 12px 0; font-weight: 600; color: var(--text-dark);">Item</th>
+                    <th style="text-align: right; padding: 12px 0; font-weight: 600; color: var(--text-dark);">Qty</th>
+                    <th style="text-align: right; padding: 12px 0; font-weight: 600; color: var(--text-dark);">Price</th>
+                    <th style="text-align: right; padding: 12px 0; font-weight: 600; color: var(--text-dark);">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                <tr style="border-bottom: 1px solid var(--border);">
+                    <td style="padding: 12px 0;">{{ item.name }}</td>
+                    <td style="text-align: right; padding: 12px 0;">{{ item.quantity }}</td>
+                    <td style="text-align: right; padding: 12px 0;">₹{{ item.price }}</td>
+                    <td style="text-align: right; padding: 12px 0; font-weight: 600;">₹{{ item.subtotal }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-bottom: 24px; padding-top: 16px; border-top: 2px solid var(--border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0;">
+                <span style="font-weight: 600;">Total Items</span>
+                <span>{{ order.items|length }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 0; font-size: 24px; font-weight: 700; color: var(--primary);">
+                <span>Total Amount</span>
+                <span>₹{{ order.total }}</span>
+            </div>
+        </div>
+
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-light); font-size: 12px;">
+            <p>Thank you for your purchase!</p>
+            <p>Cafeteria Management System v1.0</p>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div style="text-align: center; padding: 60px 20px;">
+        <div style="font-size: 48px; margin-bottom: 16px;">📄</div>
+        <h2 style="margin-bottom: 8px;">No Bill Selected</h2>
+        <p style="color: var(--text-light); margin-bottom: 24px;">Select an order from the Orders page to view its bill</p>
+        <a href="/orders/" class="btn btn-primary">Go to Orders</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

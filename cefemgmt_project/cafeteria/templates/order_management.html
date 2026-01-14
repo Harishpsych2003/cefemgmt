@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Management - Cafeteria Management{% endblock %}
+{% block page_title %}📋 Order Management{% endblock %}
+
+{% block content %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('a[href="/orders/"]');
+        loadMenuItems();
+        loadOrders();
+    });
+
+    let menuItems = [];
+    let allOrders = [];
+    let orderItems = [];
+
+    async function loadMenuItems() {
+        try {
+            const response = await apiCall('/api/menu-items/');
+            menuItems = response.data;
+            renderMenuSelect();
+        } catch (error) {
+            showAlert('Error loading menu items', 'error');
+        }
+    }
+
+    function renderMenuSelect() {
+        const select = document.getElementById('itemSelect');
+        select.innerHTML = '<option value="">-- Select Item --</option>';
+        menuItems.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = `${item.name} (₹${item.price})`;
+            select.appendChild(option);
+        });
+    }
+
+    async function loadOrders() {
+        try {
+            const response = await apiCall('/api/orders/');
+            allOrders = response.data;
+            renderOrdersTable();
+        } catch (error) {
+            showAlert('Error loading orders', 'error');
+        }
+    }
+
+    function renderOrdersTable() {
+        const tableBody = document.querySelector('tbody');
+        tableBody.innerHTML = '';
+
+        if (allOrders.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="5" class="no-data">No orders found</td></tr>';
+            return;
+        }
+
+        allOrders.forEach(order => {
+            const itemCount = order.items.length;
+            const row = `
+                <tr>
+                    <td>${order.id}</td>
+                    <td>${itemCount}</td>
+                    <td>₹${order.total}</td>
+                    <td><span class="badge badge-success">${order.status}</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-primary btn-small" onclick="viewBill(${order.id})">View Bill</button>
+                            <button class="btn btn-secondary btn-small" onclick="printBill(${order.id})">Print</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    }
+
+    function addItemToOrder() {
+        const select = document.getElementById('itemSelect');
+        const qty = parseInt(document.getElementById('quantity').value) || 1;
+        const itemId = parseInt(select.value);
+
+        if (!itemId) {
+            showAlert('Please select an item', 'error');
+            return;
+        }
+
+        const item = menuItems.find(i => i.id === itemId);
+        const existingItem = orderItems.find(i => i.id === itemId);
+
+        if (existingItem) {
+            existingItem.quantity += qty;
+        } else {
+            orderItems.push({
+                id: itemId,
+                name: item.name,
+                price: item.price,
+                quantity: qty
+            });
+        }
+
+        select.value = '';
+        document.getElementById('quantity').value = '1';
+        renderOrderItems();
+    }
+
+    function removeFromOrder(itemId) {
+        orderItems = orderItems.filter(i => i.id !== itemId);
+        renderOrderItems();
+    }
+
+    function renderOrderItems() {
+        const tbody = document.querySelector('#orderItemsTable tbody');
+        tbody.innerHTML = '';
+
+        if (orderItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="no-data">No items added</td></tr>';
+            return;
+        }
+
+        let total = 0;
+        orderItems.forEach(item => {
+            const subtotal = item.price * item.quantity;
+            total += subtotal;
+
+            const row = `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>₹${item.price}</td>
+                    <td>
+                        <input type="number" value="${item.quantity}" min="1" style="width: 60px; padding: 5px;" onchange="updateQuantity(${item.id}, this.value)">
+                    </td>
+                    <td>₹${subtotal}</td>
+                    <td>
+                        <button class="btn btn-danger btn-small" onclick="removeFromOrder(${item.id})">Remove</button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+
+        document.getElementById('orderTotal').textContent = '₹' + total;
+    }
+
+    function updateQuantity(itemId, newQty) {
+        const item = orderItems.find(i => i.id === itemId);
+        if (item) {
+            item.quantity = Math.max(1, parseInt(newQty) || 1);
+            renderOrderItems();
+        }
+    }
+
+    async function submitOrder() {
+        if (orderItems.length === 0) {
+            showAlert('Add items to order first', 'error');
+            return;
+        }
+
+        try {
+            const response = await apiCall('/api/orders/create/', 'POST', {
+                items: orderItems.map(i => ({
+                    item_id: i.id,
+                    quantity: i.quantity
+                }))
+            });
+
+            showAlert('Order created successfully! Order ID: ' + response.data.id);
+            orderItems = [];
+            renderOrderItems();
+            loadOrders();
+        } catch (error) {
+            showAlert('Error creating order', 'error');
+            console.error(error);
+        }
+    }
+
+    function viewBill(orderId) {
+        window.location.href = `/billing/${orderId}/`;
+    }
+
+    function printBill(orderId) {
+        window.open(`/billing/${orderId}/`, '_blank');
+    }
+</script>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+    <!-- Order Form -->
+    <div>
+        <div class="card">
+            <h2 class="card-title">Create New Order</h2>
+
+            <div class="form-group">
+                <label class="form-label">Select Item</label>
+                <select id="itemSelect" class="form-select"></select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Quantity</label>
+                <input type="number" id="quantity" class="form-input" value="1" min="1">
+            </div>
+
+            <button class="btn btn-primary" onclick="addItemToOrder()" style="width: 100%; margin-bottom: 24px;">Add to Order</button>
+
+            <div class="card" style="margin-bottom: 0;">
+                <h3 class="card-title" style="margin-bottom: 12px;">Order Items</h3>
+                <div class="table-wrapper">
+                    <table id="orderItemsTable">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Price</th>
+                                <th>Qty</th>
+                                <th>Subtotal</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="no-data">No items added</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: 600; font-size: 16px;">Total:</span>
+                    <span style="font-weight: 700; font-size: 20px;" id="orderTotal">₹0</span>
+                </div>
+
+                <button class="btn btn-success" onclick="submitOrder()" style="width: 100%; margin-top: 16px;">✓ Create Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders List -->
+    <div>
+        <div class="card">
+            <h2 class="card-title">Recent Orders</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px;">
+                                <div class="loading"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

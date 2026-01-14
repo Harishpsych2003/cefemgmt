@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Search - Cafeteria Management{% endblock %}
+{% block page_title %}🔍 Search Results{% endblock %}
+
+{% block content %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const query = new URLSearchParams(window.location.search).get('q');
+        if (query) {
+            document.querySelector('.search-input').value = query;
+        }
+    });
+
+    function changeSearchType(type) {
+        const query = new URLSearchParams(window.location.search).get('q');
+        if (query) {
+            window.location.href = `/search/?q=${encodeURIComponent(query)}&type=${type}`;
+        }
+    }
+</script>
+
+<div class="mb-3">
+    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <button class="btn {% if search_type == 'items' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="changeSearchType('items')">🍽️ Menu Items</button>
+        <button class="btn {% if search_type == 'orders' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="changeSearchType('orders')">📋 Orders</button>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">
+        Search Results for "{{ query }}"
+        <span style="color: var(--text-light); font-size: 16px;">{{ results|length }} result{{ results|length|pluralize }}</span>
+    </h2>
+
+    {% if results %}
+        {% if search_type == 'items' %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Price</th>
+                        <th>Category</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in results %}
+                    <tr>
+                        <td>{{ item.id }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>₹{{ item.price }}</td>
+                        <td>{{ item.category }}</td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="/menu/" class="btn btn-primary btn-small">View Menu</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in results %}
+                    <tr>
+                        <td>{{ order.id }}</td>
+                        <td>{{ order.items|length }}</td>
+                        <td>₹{{ order.total }}</td>
+                        <td><span class="badge badge-success">{{ order.status }}</span></td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="/billing/{{ order.id }}/" class="btn btn-primary btn-small">View Bill</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    {% else %}
+    <div style="text-align: center; padding: 60px 20px;">
+        <div style="font-size: 48px; margin-bottom: 16px;">🔎</div>
+        <h3>No Results Found</h3>
+        <p style="color: var(--text-light); margin-top: 8px;">Try searching with different keywords</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

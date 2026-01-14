@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Cafeteria Management{% endblock %}
+{% block page_title %}📊 Admin Dashboard{% endblock %}
+
+{% block content %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('a[href="/"]');
+    });
+</script>
+
+<div class="stats-grid">
+    <div class="stat-card success">
+        <div class="stat-label">Total Items</div>
+        <div class="stat-value">{{ stats.total_items }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-value">{{ stats.total_orders }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value">₹{{ stats.total_revenue }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Avg Order Value</div>
+        <div class="stat-value">₹{{ stats.avg_order_value|floatformat:0 }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Quick Actions</h2>
+    <div class="flex" style="flex-wrap: wrap;">
+        <a href="/menu/" class="btn btn-primary">Add Menu Item</a>
+        <a href="/orders/" class="btn btn-success">Create Order</a>
+        <a href="/billing/" class="btn btn-warning">View Billing</a>
+        <a href="/search/" class="btn btn-secondary">Search</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">System Information</h2>
+    <p class="card-subtitle">Cafeteria Management System v1.0</p>
+    <p>No database required - All data stored in-memory</p>
+    <p style="margin-top: 16px; color: var(--text-light); font-size: 14px;">
+        ✓ Dashboard with real-time statistics<br>
+        ✓ Menu management (Add, Edit, Delete)<br>
+        ✓ Order management with bill calculation<br>
+        ✓ Advanced search & filtering<br>
+        ✓ Print & Export functionality<br>
+    </p>
+</div>
+{% endblock %}

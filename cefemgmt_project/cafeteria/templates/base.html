@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cafeteria Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">☕ Cafe</div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="/" class="nav-link">
+                    📊 Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/menu/" class="nav-link">
+                    🍽️ Menu Items
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/orders/" class="nav-link">
+                    📋 Orders
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/billing/" class="nav-link">
+                    💳 Billing
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1 class="header-title">{% block page_title %}{% endblock %}</h1>
+        <div class="header-search">
+            <input type="text" class="search-input" placeholder="Search items or orders...">
+            <button class="btn btn-primary btn-small" onclick="performSearch()">Search</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
